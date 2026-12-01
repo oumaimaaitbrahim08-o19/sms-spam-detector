@@ -9,9 +9,11 @@ st.set_page_config(
     layout="centered"
 )
 
-# Chargement du modèle
+# Chargement du nouveau modèle
 modele = joblib.load("modele_spam.pkl")
 
+# Seuil de classification
+SEUIL = 0.2
 
 # Initialisation de l'historique
 if "historique" not in st.session_state:
@@ -124,22 +126,29 @@ if analyser:
         st.warning("Veuillez entrer un message.")
 
     else:
-        prediction = modele.predict([message])[0]
-
+        # Calcul des probabilités
         probabilites = modele.predict_proba([message])[0]
 
-        classes = modele.classes_
+        # Position de la classe SPAM
+        classes = list(modele.classes_)
+        indice_spam = classes.index("spam")
 
-        indice = list(classes).index(prediction)
+        # Probabilité du SPAM
+        proba_spam = probabilites[indice_spam]
 
-        confiance = probabilites[indice] * 100
+        # Classification avec le seuil 0.2
+        if proba_spam >= SEUIL:
+            prediction = "spam"
+            confiance = proba_spam * 100
+        else:
+            prediction = "ham"
+            confiance = (1 - proba_spam) * 100
 
         # Affichage du résultat
         st.subheader("📌 Résultat de l'analyse")
 
         if prediction == "spam":
             st.error("🚨 Attention ! Ce message est un SPAM.")
-
         else:
             st.success("✅ Ce message est normal (HAM).")
 
